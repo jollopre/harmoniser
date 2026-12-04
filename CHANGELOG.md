@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.16.0] - 2026-12-04
+
+### Changed
+- Update Bunny from 2.24 to 3.6 (and amq-protocol to 2.10). Bunny now depends on the `openssl` gem >= 3.3. Ruby 3.2 and 3.3 ship an older version, so the gem is compiled from source and the build environment needs the OpenSSL headers (e.g. `openssl-dev` on Alpine, `libssl-dev` on Debian)
+- Harmoniser server exits with status 1 when the connection to RabbitMQ fails in a way Bunny cannot recover from. The error is first passed to the `on_error` handlers with the description `Connection is not recoverable`. Bunny 3 keeps these errors instead of raising them, which would leave the server running without consuming. Outside the server, Bunny's default is kept
+- Channels are not `open?` while their connection is recovering. Stopping Harmoniser during a recovery therefore skips cancelling consumers and closing channels, and the broker releases them when the connection closes. The stop still waits for the recovery to finish, as it did with Bunny 2.24, so a process stopped while RabbitMQ is unreachable does not exit until the broker is back or its supervisor kills it
+- Publishing while the connection is down raises `Bunny::ChannelAlreadyClosed` instead of `Bunny::ConnectionClosedError`. Both inherit from `Bunny::Exception`
+- `publish` keeps `:routing_key` in the options hash given by the caller instead of removing it. The debug log line after a publish now shows the routing key, and reusing the same options hash routes every message
+- Bunny logs "Retrying connection on next host in line" and network errors during recovery at DEBUG instead of WARN. Alerts based on those messages stop firing. Harmoniser's "Recovery attempt started" and "Recovery completed" logs remain at INFO
+- TLS 1.3 can be negotiated (TLS 1.2 was the only version before). Use `tls_min_version` and `tls_max_version` in `connection_opts` to restrict it. `connection_timeout` now also limits the TLS handshake
+- Remove `verify_peer: false` from the default `connection_opts`, so TLS connections verify the broker certificate and its hostname unless `verify_peer: false` is set explicitly. Brokers using a private CA need `tls_ca_certificates`, and `host` must match a name in the certificate. Connections without TLS are not affected
+- When `connection_opts` are built from an `amqps://` URI, peer verification is no longer disabled if `?verify=` is missing, so brokers using a private CA need `?cacertfile=`. Credentials and vhost in a URI are percent-decoded, so `+` no longer means a space
+- Reorganise the examples by purpose into `examples/separate_processes`, `examples/single_process`, `examples/routing`, `examples/resilience`, `examples/testing` and `examples/rails`. Each runnable example states how to run it and the output to expect
+
+### Removed
+- Remove `examples/bunny` and the `examples/payments` Rails application, together with its docker compose services
+
 ## [0.15.0] - 2026-03-03
 
 ### Changed

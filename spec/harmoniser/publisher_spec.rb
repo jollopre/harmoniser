@@ -1,3 +1,4 @@
+require "securerandom"
 require "harmoniser/publisher"
 require "shared_context/configurable"
 
@@ -68,6 +69,39 @@ RSpec.describe Harmoniser::Publisher do
         expect do
           klass.publish("foo")
         end.to output(/DEBUG -- .*Message published/).to_stdout_from_any_process
+      end
+
+      it "logs the routing key passed in the publish options" do
+        expect do
+          klass.publish("foo", routing_key: "some_key")
+        end.to output(/DEBUG -- .*Message published.*routing_key.*some_key/).to_stdout_from_any_process
+      end
+    end
+
+    context "when the same options hash is reused across publications" do
+      let(:routing_key) { "key_#{SecureRandom.hex(4)}" }
+      let(:opts) { {routing_key: routing_key} }
+      let(:deliveries) { Thread::Queue.new }
+
+      before do
+        channel = bunny.create_channel
+        queue = channel.queue("", auto_delete: true, exclusive: true)
+        queue.bind(exchange_name, routing_key: routing_key)
+        queue.subscribe { |_, _, payload| deliveries << payload }
+      end
+
+      it "routes every message with the routing key" do
+        klass.publish("first", opts)
+        klass.publish("second", opts)
+
+        received = Array.new(2) { deliveries.pop(timeout: 2) }
+        expect(received).to contain_exactly("first", "second")
+      end
+
+      it "keeps the routing key in the caller options" do
+        klass.publish("first", opts)
+
+        expect(opts).to include(routing_key: routing_key)
       end
     end
 
