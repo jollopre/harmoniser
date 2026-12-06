@@ -34,6 +34,37 @@ RSpec.describe Harmoniser::Connection do
       ))
     end
 
+    context "when `server?`" do
+      before { allow(Harmoniser).to receive(:server?).and_return(true) }
+
+      it "gives Bunny a SessionErrorHandler as session error handler" do
+        connection = described_class.new({})
+
+        bunny = connection.instance_variable_get(:@bunny)
+        expect(bunny.session_error_handler).to be_a(Harmoniser::SessionErrorHandler)
+      end
+
+      it "keeps an explicitly given session error handler" do
+        handler = Object.new
+
+        connection = described_class.new({session_error_handler: handler})
+
+        bunny = connection.instance_variable_get(:@bunny)
+        expect(bunny.session_error_handler).to equal(handler)
+      end
+    end
+
+    context "when not `server?`" do
+      before { allow(Harmoniser).to receive(:server?).and_return(false) }
+
+      it "leaves Bunny's default session error handler" do
+        connection = described_class.new({})
+
+        bunny = connection.instance_variable_get(:@bunny)
+        expect(bunny.session_error_handler).to be_a(Bunny::ExceptionAccumulator)
+      end
+    end
+
     context "when dynamic opts are already present" do
       it "does not override them" do
         allow(Bunny).to receive(:new).and_call_original
@@ -133,6 +164,16 @@ RSpec.describe Harmoniser::Connection do
           channel.bunny_channel.close
 
           expect { subject.close }.not_to raise_error
+        end
+      end
+
+      context "when the channel is recovering" do
+        it "does not close the channel but still closes the connection" do
+          channel.bunny_channel.recovering!
+          expect(channel).not_to receive(:close)
+
+          expect(subject.close).to eq(true)
+          expect(subject.open?).to eq(false)
         end
       end
     end

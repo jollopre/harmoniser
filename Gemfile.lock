@@ -1,21 +1,25 @@
 PATH
   remote: .
   specs:
-    harmoniser (0.15.0)
-      bunny (~> 2.24)
+    harmoniser (0.16.0)
+      bunny (~> 3.6)
 
 GEM
   remote: https://rubygems.org/
   specs:
-    amq-protocol (2.3.2)
+    amq-protocol (2.10.0)
     ast (2.4.2)
-    bunny (2.24.0)
-      amq-protocol (~> 2.3)
+    bunny (3.6.0)
+      amq-protocol (~> 2.10)
+      logger (~> 1, >= 1.7)
+      openssl (>= 3.3)
       sorted_set (~> 1, >= 1.0.2)
     diff-lcs (1.5.1)
     json (2.7.2)
     language_server-protocol (3.17.0.3)
     lint_roller (1.1.0)
+    logger (1.7.0)
+    openssl (4.0.2)
     parallel (1.25.1)
     parser (3.3.4.0)
       ast (~> 2.4.1)

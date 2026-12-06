@@ -4,7 +4,7 @@ WORKDIR $APP
 COPY Gemfile Gemfile.lock harmoniser.gemspec Rakefile $APP/
 
 FROM base AS test
-RUN apk --update add --virtual build_deps build-base
+RUN apk --update add --virtual build_deps build-base openssl-dev
 COPY lib $APP/lib/ 
 COPY spec $APP/spec/
 RUN bundle install -j 10 --quiet

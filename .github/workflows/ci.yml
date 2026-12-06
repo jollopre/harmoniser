@@ -7,22 +7,17 @@ on:
 jobs:
   job_1:
     runs-on: ubuntu-latest
-    services:
-      rabbitmq:
-        image: rabbitmq:3.9.29-management
-        options: >-
-          --health-cmd "rabbitmq-diagnostics check_port_connectivity"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - "5672:5672"
-          - "15672:15672"
     strategy:
       matrix:
-        ruby-version: ["3.2"]
+        ruby-version: ["3.3"]
     steps:
       - uses: actions/checkout@v4
+      - name: Start RabbitMQ
+        run: >-
+          docker run -d --name rabbitmq
+          --network host
+          -v "$GITHUB_WORKSPACE/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf"
+          rabbitmq:3.9.29-management
       - name: Set up Ruby ${{ matrix.ruby-version }}
         uses: ruby/setup-ruby@v1
         with:
@@ -31,5 +26,13 @@ jobs:
         run: bundle install
       - name: Run linter
         run: bundle exec standardrb
+      - name: Wait for RabbitMQ
+        run: |
+          for attempt in $(seq 1 30); do
+            docker exec rabbitmq rabbitmq-diagnostics -q check_port_connectivity && exit 0
+            sleep 2
+          done
+          docker logs rabbitmq
+          exit 1
       - name: Run tests
         run: bundle exec rspec

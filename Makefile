@@ -1,4 +1,4 @@
-.PHONY: build clean down install lint lint_fix logs shell shell-payments start_dependencies test up
+.PHONY: build clean down install lint lint_fix logs shell start_dependencies test up
 
 build:
 	docker compose build --no-cache
@@ -16,8 +16,6 @@ logs:
 	docker compose logs
 shell:
 	docker compose exec -it gem sh
-shell-payments:
-	docker compose exec -it payments bash
 start_dependencies:
 	docker-compose run --rm start_dependencies
 test: start_dependencies

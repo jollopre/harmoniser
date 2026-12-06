@@ -16,7 +16,6 @@ RSpec.describe Harmoniser::Configuration do
         read_timeout: 5,
         tls_silence_warnings: true,
         username: "guest",
-        verify_peer: false,
         vhost: "/",
         write_timeout: 5
       })

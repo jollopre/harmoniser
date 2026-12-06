@@ -1,6 +1,7 @@
 require "forwardable"
 require "bunny"
 require "harmoniser/error_handler"
+require "harmoniser/session_error_handler"
 
 module Harmoniser
   class Connection
@@ -15,7 +16,6 @@ module Harmoniser
       read_timeout: 5,
       tls_silence_warnings: true,
       username: "guest",
-      verify_peer: false,
       vhost: "/",
       write_timeout: 5
     }
@@ -99,8 +99,15 @@ module Harmoniser
         end,
         recovery_completed: opts.fetch(:recovery_completed) do
           proc { @logger.info("Recovery completed: connection = `#{self}`") }
-        end
+        end,
+        **maybe_session_error_handler(opts)
       })
+    end
+
+    def maybe_session_error_handler(opts)
+      return {} unless Harmoniser.server?
+
+      {session_error_handler: opts.fetch(:session_error_handler) { SessionErrorHandler.new(error_handler: @error_handler) }}
     end
 
     def port

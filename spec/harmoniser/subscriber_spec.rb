@@ -109,6 +109,19 @@ RSpec.describe Harmoniser::Subscriber do
         klass.harmoniser_subscriber_stop
       end
     end
+
+    context "when the channel behind is recovering" do
+      it "does not cancel the consumer while its channel is recovering" do
+        consumer = klass.harmoniser_subscriber_start
+        consumer.channel.recovering!
+        expect(consumer).not_to receive(:cancel)
+
+        klass.harmoniser_subscriber_stop
+      ensure
+        consumer.channel.recovery_completed!
+        consumer.channel.close
+      end
+    end
   end
 
   describe ".harmoniser_subscriber_to_s" do
